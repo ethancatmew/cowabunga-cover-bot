@@ -32,18 +32,21 @@ class SongInformationModal(ui.Modal, title = "Song Information"):
 
     song_title = ui.TextInput(
         label = "Song Title",
+        placeholder = "carnage",
         required = True,
         style = discord.TextStyle.short
     )
 
     song_artist = ui.TextInput(
         label = "Song Artist",
+        placeholder = "heylog",
         required = True,
         style = discord.TextStyle.short
     )
 
     release_year = ui.TextInput(
         label = "Release Year",
+        placeholder = "2023",
         required = True,
         style = discord.TextStyle.short
     )
@@ -164,6 +167,7 @@ class AudioSubmissionModal(ui.Modal, title = "Audio Submission"):
 
     lyrics = ui.TextInput(
         label = "Song Lyrics",
+        placeholder = "Heart's pounding strong, been up for hours\nThe sun's almost up, like how do I do it?\n...",
         required = True,
         style = discord.TextStyle.paragraph
     )
