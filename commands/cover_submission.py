@@ -287,7 +287,7 @@ class CoverSubmission(commands.Cog):
     @app_commands.command(name = "setup_submission", description = "Create the song submission button")
     async def setup_submission(self, interaction: discord.Interaction):
         if not isinstance(interaction.user, discord.Member):
-            await interaction.response.send_message("This command can only be used in a server", ephemeral = True)
+            return await interaction.response.send_message("This command can only be used in a server", ephemeral = True)
 
         has_role = any(role.id in {config.roles["developer"], config.roles["dev_test"]} for role in interaction.user.roles)
         if not has_role:
@@ -297,6 +297,7 @@ class CoverSubmission(commands.Cog):
             config.cover_rules,
             view = StartSubmissionView(self.bot)
         )
+        await interaction.followup.send("-# :warning: Asking for your cover to be checked or complaining about response time will result in your cover being declined.")
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(CoverSubmission(bot))
