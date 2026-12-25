@@ -40,8 +40,7 @@ class FeedbackModal(ui.Modal, title = "Cover Declined Feedback"):
             "> Correct melody\n"
             "> Correct lyrics\n"
             "> No background noise\n"
-            "> No added voice effects\n"
-            "> Is NOT on [this list](https://pastebin.com/rpYgpesT)"
+            "> No added voice effects"
         )
 
         msg = BASE_DECLINED

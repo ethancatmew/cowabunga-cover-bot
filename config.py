@@ -36,8 +36,6 @@ If accepted, you will receive: a chat tag, a door, and a door effect as compensa
 ## FAQ
 - How long does it take for my cover to be reviewed?
   - There is no exact time frame, it depends on how busy the developers are with other projects or personal life. We do have some volunteers who can only decline covers. Being accepted may take multiple weeks or longer.
-- What songs are currently in the game?
-  - You can view the list of songs [here](<https://pastebin.com/rpYgpesT>).
 - Can we submit any songs?
   - You are allowed to submit any song, however it may be declined if it is not popular enough, sung in any language other than English, or contains language against ROBLOX rules. We also may reject songs for reasons not listed here.
 - I am still confused, how do I submit?
