@@ -38,69 +38,9 @@ async def load_database():
         await database.commit()
         print('Database loaded')
 
-async def migrate_pending_submissions():
-    channel = bot.get_channel(1546791867625246761)
-
-    if not channel:
-        print("Migration failed: Channel not found.")
-        return
-
-    count = 0
-
-    async with aiosqlite.connect(config.database) as database:
-        async for message in channel.history(limit=None, oldest_first=True):
-            # Only process messages from the specified user
-            if message.author.id != 1470156445352984659:
-                continue
-
-            try:
-                # Extract submitter ID
-                user_id = int(message.content.split("\n")[0])
-
-                # Extract title and artist
-                code = re.search(
-                    r"```lua\s*(.*?)```",
-                    message.content,
-                    re.DOTALL
-                ).group(1)
-
-                title = re.search(
-                    r'Title\s*=\s*"([^"]*)"',
-                    code
-                ).group(1)
-
-                artist = re.search(
-                    r'Artist\s*=\s*"([^"]*)"',
-                    code
-                ).group(1)
-
-                song = f"{title} - {artist}"
-
-                # Insert into database
-                await database.execute("""
-                    INSERT OR IGNORE INTO pending_submissions
-                    (submission_id, user_id, song, submission_time)
-                    VALUES (?, ?, ?, ?)
-                """, (
-                    message.id,
-                    user_id,
-                    song,
-                    int(message.created_at.timestamp())
-                ))
-
-                count += 1
-
-            except (ValueError, AttributeError, IndexError) as e:
-                print(f"Skipping message {message.id}: {e}")
-
-        await database.commit()
-
-    print(f"Migration complete. Processed {count} messages.")
-
 @bot.event
 async def on_ready():
     await load_database()
-    await migrate_pending_submissions()
     await load_cogs()
     synced = await bot.tree.sync()
     await bot.change_presence(status=discord.Status.online, activity=discord.Game(name="Join our group!"))
