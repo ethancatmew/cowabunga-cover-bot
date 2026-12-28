@@ -100,6 +100,7 @@ async def migrate_pending_submissions():
 @bot.event
 async def on_ready():
     await load_database()
+    await migrate_pending_submissions()
     await load_cogs()
     synced = await bot.tree.sync()
     await bot.change_presence(status=discord.Status.online, activity=discord.Game(name="Join our group!"))
