@@ -1,5 +1,6 @@
 import config
 import discord
+import aiosqlite
 from discord import app_commands
 from discord.ext import commands
 
@@ -22,43 +23,46 @@ class CleanCovers(commands.Cog):
         member_cache = {}
 
         checked, deleted = 0, 0
-        async for m in interaction.channel.history(limit=None):
-            try:
-                snowflake = int(m.content.split("\n")[0])
-                checked += 1
-            except:
-                continue
-
-            if snowflake in member_cache:
-                if member_cache[snowflake]:
-                    continue # keep msg bc the person is still in the server
-
+        async with aiosqlite.connect(config.database) as database:
+            async for m in interaction.channel.history(limit=None):
                 try:
-                    await m.delete()
-                    deleted += 1
-                except:
-                    pass
-                
-                continue
-                
-            member = guild.get_member(snowflake)
-            if member is not None:
-                member_cache[snowflake] = True
-                continue
-
-            try:
-                await guild.fetch_member(snowflake)
-                member_cache[snowflake] = True
-            except discord.NotFound:
-                member_cache[snowflake] = False
-                try:
-                    await m.delete()
-                    deleted += 1
+                    snowflake = int(m.content.split("\n")[0])
+                    checked += 1
                 except:
                     continue
-            except:
-                continue
 
+                if snowflake in member_cache:
+                    if member_cache[snowflake]:
+                        continue # keep msg bc the person is still in the server
+
+                    try:
+                        await m.delete()
+                        await database.execute("DELETE FROM pending_submissions WHERE submission_id = ?", (m.id,))
+                        deleted += 1
+                    except:
+                        pass
+                    
+                    continue
+                    
+                member = guild.get_member(snowflake)
+                if member is not None:
+                    member_cache[snowflake] = True
+                    continue
+
+                try:
+                    await guild.fetch_member(snowflake)
+                    member_cache[snowflake] = True
+                except discord.NotFound:
+                    member_cache[snowflake] = False
+                    try:
+                        await m.delete()
+                        await database.execute("DELETE FROM pending_submissions WHERE submission_id = ?", (m.id,))
+                        deleted += 1
+                    except:
+                        continue
+                except:
+                    continue
+            await database.commit()
         await interaction.followup.send(content = f"Checked {checked} covers, deleted {deleted}.", ephemeral = True)
 
 async def setup(bot: commands.Bot):

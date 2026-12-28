@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 import os
 import discord
 import aiosqlite
+import re
 from discord.ext import commands
 
 bot = commands.Bot(command_prefix = '$', intents = discord.Intents.all())
@@ -24,6 +25,16 @@ async def load_database():
                 expiry_time REAL
             )                    
         """)
+
+        await database.execute("""
+            CREATE TABLE IF NOT EXISTS pending_submissions (
+                submission_id INTEGER PRIMARY KEY,
+                user_id INTEGER,
+                song TEXT,
+                submission_time REAL
+            )
+        """)
+
         await database.commit()
         print('Database loaded')
 

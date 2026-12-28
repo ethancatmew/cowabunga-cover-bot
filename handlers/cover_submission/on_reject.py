@@ -1,7 +1,9 @@
 import config
 import discord
+import aiosqlite
 from discord import ui
 from discord.ext import commands
+
 
 class FeedbackModal(ui.Modal, title = "Cover Declined Feedback"):
     def __init__(self, bot: commands.Bot, submitter_id: int, title_artist: str):
@@ -40,7 +42,8 @@ class FeedbackModal(ui.Modal, title = "Cover Declined Feedback"):
             "> Correct melody\n"
             "> Correct lyrics\n"
             "> No background noise\n"
-            "> No added voice effects"
+            "> No added voice effects\n"
+            "> Song is already in game (check song list)"
         )
 
         msg = BASE_DECLINED
@@ -75,7 +78,11 @@ class FeedbackModal(ui.Modal, title = "Cover Declined Feedback"):
                     pass
 
         try:
+            submission_id = interaction.message.id
             await interaction.message.delete()
+            async with aiosqlite.connect(config.database) as database:
+                await database.execute("DELETE FROM pending_submissions WHERE submission_id = ?", (submission_id,))
+                await database.commit()
         except (discord.NotFound, discord.Forbidden):
             pass
 

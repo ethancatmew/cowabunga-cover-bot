@@ -24,7 +24,6 @@ class SongSubmissionType(PartialSongSubmissionType):
     audio: discord.Attachment
     duration: int
 
-
 class SongInformationModal(ui.Modal, title = "Song Information"):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout = None)
@@ -97,6 +96,49 @@ class SongInformationModal(ui.Modal, title = "Song Information"):
             view = ContinueView(self.bot, song_data, interaction)
         )
 
+class PendingSubmissionView(ui.View):
+    def __init__(self, submissions: list, user_id: int):
+        super().__init__(timeout = 180)
+        self.submissions = sorted(submissions, key=lambda x: x[2], reverse=True)
+        self.user_id = user_id
+        self.page = 0
+        self.songs_per_page = 2
+        self.update_buttons()
+
+    def update_buttons(self):
+        self.previous_page.disabled = self.page == 0
+        self.next_page.disabled = self.page >= (len(self.submissions) - 1) // self.songs_per_page
+
+    def create_embed(self):
+        total_pages = max(1, (len(self.submissions) + self.songs_per_page - 1) // self.songs_per_page)
+        embed = discord.Embed(title = "Your Pending Submissions", color = discord.Color.orange())
+        start = self.page * self.songs_per_page
+        end = start + self.songs_per_page
+        
+        song_str = ""
+        date_str = ""
+        for submission_id, song, submission_time in self.submissions[start:end]:
+            song_str += f"{song}\n"
+            date_str += f"<t:{int(submission_time)}:d>\n"
+        embed.add_field(name = "Song", value = song_str)
+        embed.add_field(name = "Submission Date", value = date_str)
+
+        embed.set_footer(text = f"Page {self.page + 1}/{total_pages} • {len(self.submissions)} submissions")
+        return embed
+
+    @ui.button(label = "Previous", style = discord.ButtonStyle.secondary, emoji = "⬅️")
+    async def previous_page(self, interaction: discord.Interaction, button: ui.Button):
+        self.page -= 1
+        self.update_buttons()
+        await interaction.response.edit_message(embed = self.create_embed(), view = self)
+
+    @ui.button(label = "Next", style = discord.ButtonStyle.secondary, emoji = "➡️")
+    async def next_page(self, interaction: discord.Interaction, button: ui.Button):
+        self.page += 1
+        self.update_buttons()
+        await interaction.response.edit_message(embed = self.create_embed(), view = self)
+
+
 class StartSubmissionView(ui.View):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout = None)
@@ -115,6 +157,21 @@ class StartSubmissionView(ui.View):
                     return await interaction.response.send_message(f":hourglass: You are on cooldown. You can submit again <t:{int(row[0])}:R>", ephemeral = True)
 
         await interaction.response.send_modal(SongInformationModal(self.bot))
+
+    @ui.button(label = "My Pending Submissions", style = discord.ButtonStyle.secondary, emoji = "📜", custom_id = "pending_submissions")
+    async def my_pending_submissions(self, interaction: discord.Interaction, button: ui.Button):
+        async with aiosqlite.connect(config.database) as database:
+            async with database.execute("""
+                SELECT submission_id, song, submission_time FROM pending_submissions
+                WHERE user_id = ?
+                ORDER BY submission_time DESC
+            """, (interaction.user.id,)) as cursor:
+                submissions = await cursor.fetchall()
+            if not submissions:
+                return await interaction.response.send_message("You don't have any pending submissions!", ephemeral = True)
+
+            view = PendingSubmissionView(submissions, interaction.user.id)
+            await interaction.response.send_message(embed = view.create_embed(), view = view, ephemeral = True)
 
 class SubmissionButtons(ui.View):
     def __init__(self, bot: commands.Bot):
@@ -139,7 +196,6 @@ class SubmissionButtons(ui.View):
     @ui.button(label = "Reject", style = discord.ButtonStyle.red, custom_id = "reject")
     async def reject(self, interaction: discord.Interaction, button: ui.Button):
         return await on_reject.reject(self.bot, interaction, self.get_title_artist(interaction.message))
-
 
 class ContinueView(ui.View):
     def __init__(self, bot: commands.Bot, song_data: PartialSongSubmissionType, interaction: discord.Interaction):
@@ -265,7 +321,14 @@ class AudioSubmissionModal(ui.Modal, title = "Audio Submission"):
             await database.commit()
 
         file = await attachment.to_file()
-        await channel.send(content = f"{interaction.user.id}\n{lua_str}", file = file, view = SubmissionButtons(self.bot))
+        message = await channel.send(content = f"{interaction.user.id}\n{lua_str}", file = file, view = SubmissionButtons(self.bot))
+
+        async with aiosqlite.connect(config.database) as database:
+            await database.execute("""
+                INSERT INTO pending_submissions (submission_id, user_id, song, submission_time) VALUES (?, ?, ?, ?)
+            """, (message.id, interaction.user.id, f"{data['title']} - {data['artist']}", int(time.time())))
+            await database.commit()
+
         await self.continue_view.original_interaction.delete_original_response()
         await interaction.followup.send("Submission received!", ephemeral = True)
 

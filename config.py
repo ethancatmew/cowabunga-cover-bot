@@ -43,5 +43,5 @@ If accepted, you will receive: a chat tag, a door, and a door effect as compensa
 
 ## How will I know if I get accepted?
 To receive your result you must have your direct messages enabled for the server. You will receive a DM from the bot telling you whether or not your cover has been added to the game.
-If your cover is added, you should see the rewards in your inventory the next time you log in! If you do not see them, please go to #support with your UserId and song.
+If your cover is added, you should see the rewards in your inventory the next time you log in! If you do not see them, please go to <#1357424462093353060> with your UserId and song.
 """

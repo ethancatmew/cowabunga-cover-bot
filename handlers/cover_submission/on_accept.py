@@ -2,6 +2,7 @@ import config
 import discord
 import os
 import re
+import aiosqlite
 from discord.ext import commands
 from . import opencloud
 
@@ -82,5 +83,9 @@ return {{
     finally:
         if file_path and os.path.exists(file_path):
             os.remove(file_path)
-    
+
+    submission_id = interaction.message.id
     await interaction.message.delete()
+    async with aiosqlite.connect(config.database) as database:
+        await database.execute("DELETE FROM pending_submissions WHERE submission_id = ?", (submission_id,))
+        await database.commit()
