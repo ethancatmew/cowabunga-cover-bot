@@ -102,7 +102,7 @@ class PendingSubmissionView(ui.View):
         self.submissions = sorted(submissions, key=lambda x: x[2], reverse=True)
         self.user_id = user_id
         self.page = 0
-        self.songs_per_page = 2
+        self.songs_per_page = 5
         self.update_buttons()
 
     def update_buttons(self):
